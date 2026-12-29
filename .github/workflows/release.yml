@@ -21,9 +21,9 @@ jobs:
           pipx ensurepath
           conan profile detect --exist-ok
 
-      - name: Create Conan package
+      - name: Build and Test package
         run: |
-          conan create . --build=missing -s build_type=Release
+          conan create ./conan --build=missing -s build_type=Release
 
       - name: Archive package from Conan cache
         run: |
