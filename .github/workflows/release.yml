@@ -1,0 +1,42 @@
+name: Release Conan Package
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Conan
+        run: |
+          pipx install conan
+          pipx ensurepath
+          conan profile detect --exist-ok
+
+      - name: Create Conan package
+        run: |
+          conan create . --build=missing -s build_type=Release
+
+      - name: Archive package from Conan cache
+        run: |
+          mkdir -p dist
+          PKG_DIR=$(find ~/.conan2/p -type d -path "*logger*" -name "p" | head -n 1)
+          if [ -z "$PKG_DIR" ]; then
+            echo "Package directory not found"; exit 1
+          fi
+          tar -czf dist/logger-${GITHUB_REF_NAME}.tar.gz -C "$PKG_DIR" .
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/logger-*.tar.gz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
